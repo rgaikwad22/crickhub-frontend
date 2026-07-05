@@ -1,0 +1,202 @@
+<div *ngIf="error" class="error-text">{{ error }}</div>
+
+<div *ngIf="!state" class="card">
+  <p style="color:var(--muted);margin:0;">Loading match...</p>
+</div>
+
+<ng-container *ngIf="state as s" [ngSwitch]="s.screen">
+
+  <!-- TOSS -->
+  <div *ngSwitchCase="'toss'" class="card">
+    <h2 style="margin-top:0;">Who bats first?</h2>
+    <div style="display:flex;gap:12px;">
+      <button (click)="chooseBattingFirst('A')" style="flex:1;text-align:left;padding:16px;">
+        <div style="font-family:'Oswald',sans-serif;font-size:17px;font-weight:600;">{{ s.teamA }}</div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Bats first</div>
+      </button>
+      <button (click)="chooseBattingFirst('B')" style="flex:1;text-align:left;padding:16px;">
+        <div style="font-family:'Oswald',sans-serif;font-size:17px;font-weight:600;">{{ s.teamB }}</div>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Bats first</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- LIVE SCORING -->
+  <ng-container *ngSwitchCase="'scoring'">
+    <ng-container *ngIf="s.inn as i">
+      <div class="card" style="background:var(--outfield-2);color:var(--chalk);">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#B9C4BC;">
+          <span>{{ i.battingTeam }} batting &middot; innings {{ s.innings }}</span>
+          <span>{{ i.bowlingTeam }} bowling</span>
+        </div>
+        <div style="font-family:'Oswald',sans-serif;font-size:46px;font-weight:600;line-height:1;">
+          {{ i.score }}/{{ i.wickets }}
+          <span style="font-size:19px;color:#B9C4BC;font-weight:400;">&nbsp;({{ oversStr }} ov)</span>
+        </div>
+        <div style="font-size:13px;color:#B9C4BC;margin-top:4px;">CRR {{ crr }}</div>
+        <div *ngIf="i.target !== null" style="font-size:13px;color:#B9C4BC;margin-top:4px;">
+          Need {{ runsNeeded > 0 ? runsNeeded : 0 }} off {{ ballsLeft > 0 ? ballsLeft : 0 }} balls &middot; RRR {{ rrr }}
+        </div>
+        <div style="margin:14px 0;min-height:28px;">
+          <span *ngFor="let e of i.thisOver"
+            [style.background]="e.kind === 'wicket' ? 'var(--red)' : e.kind === 'extra' ? '#B57A1E' : e.kind === 'boundary' ? '#153F27' : 'var(--green)'"
+            style="display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:50%;font-size:12px;font-weight:700;margin-right:6px;color:#fff;font-family:'Oswald',sans-serif;">
+            {{ e.label }}
+          </span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div *ngIf="i.needBowlerSelection" style="background:#E8F3EC;border:1.5px solid #B9DCC4;border-radius:10px;padding:12px;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#1F6E4A;margin-bottom:8px;">Select bowler for this over</div>
+          <div style="display:flex;gap:8px;">
+            <select #bowlerSelect style="flex:1;">
+              <option *ngFor="let p of availableBowlers" [value]="p">{{ p }}</option>
+            </select>
+            <button (click)="selectBowler(bowlerSelect.value)" style="background:var(--accent);color:#fff;border-color:var(--accent);">Start over</button>
+          </div>
+        </div>
+
+        <div *ngIf="!i.needBowlerSelection && showWicketPanel" style="background:#FCEBEA;border:1.5px solid #EFC3BE;border-radius:10px;padding:12px;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--red);margin-bottom:8px;">How was {{ striker }} out?</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button *ngFor="let t of dismissalTypes" (click)="confirmWicket(t)" style="font-size:13px;">{{ t }}</button>
+            <button (click)="closeWicketPanel()" style="font-size:13px;background:transparent;color:var(--muted);">Cancel</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div style="background:var(--pitch);border-radius:8px;padding:10px 12px;">
+            <div style="font-size:13px;font-weight:700;">{{ striker }} *</div>
+            <div style="font-size:13px;color:var(--muted);">{{ i.batsmen[striker].runs }} ({{ i.batsmen[striker].balls }})</div>
+          </div>
+          <div style="background:var(--pitch);border-radius:8px;padding:10px 12px;">
+            <div style="font-size:13px;font-weight:700;">{{ nonStriker }}</div>
+            <div style="font-size:13px;color:var(--muted);">{{ i.batsmen[nonStriker].runs }} ({{ i.batsmen[nonStriker].balls }})</div>
+          </div>
+        </div>
+
+        <div *ngIf="i.currentBowler" style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+          Bowler: {{ i.currentBowler }} &middot; {{ bowlerLine }}
+        </div>
+
+        <ng-container *ngIf="!i.needBowlerSelection">
+          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:8px;">
+            <button *ngFor="let r of runValues" (click)="scoreRun(r)" style="height:42px;font-family:'Oswald',sans-serif;font-size:16px;background:#EAF3EA;border-color:#C7DFC9;">{{ r }}</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:8px;">
+            <button (click)="scoreWide()">Wide</button>
+            <button (click)="scoreNoBall()">No ball</button>
+            <button (click)="scoreBye()">Bye</button>
+            <button (click)="scoreLegBye()">Leg bye</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+            <button (click)="openWicketPanel()" style="background:#FCEBEA;color:var(--red);border-color:#EFC3BE;">Wicket</button>
+            <button (click)="undo()">&#8630; Undo</button>
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;margin:0 0 8px;text-transform:uppercase;color:var(--muted);">Scorecard</div>
+        <table style="width:100%;border-collapse:collapse;">
+          <tr><th style="text-align:left;">Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+          <tr *ngFor="let r of battingRows">
+            <td style="text-align:left;">
+              <div style="font-weight:600;">{{ r.name }}<span *ngIf="r.onStrike"> *</span></div>
+              <div style="font-size:11px;color:var(--muted);">{{ r.status }}</div>
+            </td>
+            <td style="text-align:right;font-weight:700;">{{ r.runs }}</td>
+            <td style="text-align:right;">{{ r.balls }}</td>
+            <td style="text-align:right;">{{ r.fours }}</td>
+            <td style="text-align:right;">{{ r.sixes }}</td>
+            <td style="text-align:right;">{{ r.sr }}</td>
+          </tr>
+        </table>
+        <table style="width:100%;border-collapse:collapse;margin-top:12px;border-top:1.5px solid #EDE7D6;padding-top:10px;">
+          <tr><th style="text-align:left;">Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr>
+          <tr *ngFor="let r of bowlingRows">
+            <td style="text-align:left;">{{ r.name }}</td>
+            <td style="text-align:right;">{{ r.overs }}</td>
+            <td style="text-align:right;">{{ r.runs }}</td>
+            <td style="text-align:right;font-weight:700;">{{ r.wickets }}</td>
+            <td style="text-align:right;">{{ r.econ }}</td>
+          </tr>
+        </table>
+      </div>
+    </ng-container>
+  </ng-container>
+
+  <!-- INNINGS BREAK -->
+  <ng-container *ngSwitchCase="'inningsBreak'">
+    <div class="card" *ngIf="s.inn as i">
+      <div style="font-size:12px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">End of innings 1</div>
+      <div style="font-family:'Oswald',sans-serif;font-size:28px;font-weight:600;margin-bottom:10px;">
+        {{ i.battingTeam }} {{ i.score }}/{{ i.wickets }}
+        <span style="font-size:15px;color:var(--muted);font-weight:400;">({{ oversStr }} ov)</span>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">
+        {{ i.bowlingTeam }} need {{ i.score + 1 }} runs to win from {{ s.overs * 6 }} balls.
+      </div>
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><th style="text-align:left;">Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+        <tr *ngFor="let r of battingRows">
+          <td style="text-align:left;">
+            <div style="font-weight:600;">{{ r.name }}</div>
+            <div style="font-size:11px;color:var(--muted);">{{ r.status }}</div>
+          </td>
+          <td style="text-align:right;font-weight:700;">{{ r.runs }}</td>
+          <td style="text-align:right;">{{ r.balls }}</td>
+          <td style="text-align:right;">{{ r.fours }}</td>
+          <td style="text-align:right;">{{ r.sixes }}</td>
+          <td style="text-align:right;">{{ r.sr }}</td>
+        </tr>
+      </table>
+      <button (click)="startSecondInnings()" style="background:var(--accent);color:#fff;border-color:var(--accent);margin-top:16px;">Start second innings</button>
+    </div>
+  </ng-container>
+
+  <!-- RESULT -->
+  <ng-container *ngSwitchCase="'result'">
+    <div class="card" *ngIf="s.inn as i">
+      <ng-container *ngIf="s.inn1Summary as sum">
+        <div style="font-size:12px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Match result</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:24px;font-weight:600;margin-bottom:16px;">{{ i.resultText }}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div style="background:var(--pitch);border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:var(--muted);">{{ sum.team }}</div>
+            <div style="font-family:'Oswald',sans-serif;font-size:22px;font-weight:600;">{{ sum.score }}/{{ sum.wickets }}</div>
+            <div style="font-size:11px;color:var(--muted);">({{ sum.overs }} ov)</div>
+          </div>
+          <div style="background:var(--pitch);border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:var(--muted);">{{ i.battingTeam }}</div>
+            <div style="font-family:'Oswald',sans-serif;font-size:22px;font-weight:600;">{{ i.score }}/{{ i.wickets }}</div>
+            <div style="font-size:11px;color:var(--muted);">({{ oversStr }} ov)</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button (click)="resultView = 'first'">{{ sum.team }} scorecard</button>
+          <button (click)="resultView = 'second'">{{ i.battingTeam }} scorecard</button>
+        </div>
+
+        <table *ngIf="resultView === 'second'" style="width:100%;border-collapse:collapse;">
+          <tr><th style="text-align:left;">Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+          <tr *ngFor="let r of battingRows">
+            <td style="text-align:left;"><div style="font-weight:600;">{{ r.name }}</div><div style="font-size:11px;color:var(--muted);">{{ r.status }}</div></td>
+            <td style="text-align:right;font-weight:700;">{{ r.runs }}</td><td style="text-align:right;">{{ r.balls }}</td><td style="text-align:right;">{{ r.fours }}</td><td style="text-align:right;">{{ r.sixes }}</td><td style="text-align:right;">{{ r.sr }}</td>
+          </tr>
+        </table>
+        <table *ngIf="resultView === 'first'" style="width:100%;border-collapse:collapse;">
+          <tr><th style="text-align:left;">Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+          <tr *ngFor="let r of firstInningsBattingRows">
+            <td style="text-align:left;"><div style="font-weight:600;">{{ r.name }}</div><div style="font-size:11px;color:var(--muted);">{{ r.status }}</div></td>
+            <td style="text-align:right;font-weight:700;">{{ r.runs }}</td><td style="text-align:right;">{{ r.balls }}</td><td style="text-align:right;">{{ r.fours }}</td><td style="text-align:right;">{{ r.sixes }}</td><td style="text-align:right;">{{ r.sr }}</td>
+          </tr>
+        </table>
+
+        <button (click)="backToMatches()" style="background:var(--accent);color:#fff;border-color:var(--accent);margin-top:16px;">Back to matches</button>
+      </ng-container>
+    </div>
+  </ng-container>
+
+</ng-container>
