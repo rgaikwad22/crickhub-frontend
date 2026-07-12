@@ -25,10 +25,11 @@
   <ng-container *ngSwitchCase="'scoring'">
     <ng-container *ngIf="s.inn as i">
       <div class="card" style="background:var(--outfield-2);color:var(--chalk);">
-        <div style="display:flex;justify-content:space-between;font-size:12px;color:#B9C4BC;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted-on-dark);">
           <span>{{ i.battingTeam }} batting &middot; innings {{ s.innings }}</span>
           <span>{{ i.bowlingTeam }} bowling</span>
         </div>
+        <div *ngIf="groundName" style="font-size:11px;color:var(--muted-on-dark);margin-top:2px;">at {{ groundName }}</div>
         <div style="font-family:'Oswald',sans-serif;font-size:46px;font-weight:600;line-height:1;">
           {{ i.score }}/{{ i.wickets }}
           <span style="font-size:19px;color:#B9C4BC;font-weight:400;">&nbsp;({{ oversStr }} ov)</span>

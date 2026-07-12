@@ -67,6 +67,10 @@ export interface MatchRecord {
   id: number;
   teamA: string;
   teamB: string;
+  teamAId: number | null;
+  teamBId: number | null;
+  groundId: number | null;
+  groundName: string | null;
   overs: number;
   screen: string;
   createdAt: string;
@@ -91,7 +95,16 @@ export class MatchService {
     return this.http.get<{ matches: MatchRecord[] }>(API);
   }
 
-  create(payload: { teamA: string; teamB: string; playersA: string[]; playersB: string[]; overs: number }) {
+  create(payload: {
+    teamA?: string;
+    teamB?: string;
+    playersA?: string[];
+    playersB?: string[];
+    teamAId?: number;
+    teamBId?: number;
+    groundId?: number;
+    overs: number;
+  }) {
     return this.http.post<{ match: MatchRecord }>(API, payload).pipe(
       tap((res) => this.currentMatchSubject.next(res.match))
     );

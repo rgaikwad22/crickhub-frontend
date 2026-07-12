@@ -29,7 +29,9 @@ import { AuthService } from '../core/services/auth.service';
         <div style="font-weight:600;">{{ m.teamA }} vs {{ m.teamB }}</div>
         <div style="font-size:12px;color:var(--muted);text-transform:capitalize;">{{ m.screen }}</div>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px;">{{ m.overs }} overs &middot; updated {{ m.updatedAt | date:'medium' }}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+  {{ m.overs }} overs<span *ngIf="m.groundName"> &middot; {{ m.groundName }}</span> &middot; updated {{ m.updatedAt | date:'medium' }}
+</div>
     </div>
   `
 })

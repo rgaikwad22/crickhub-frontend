@@ -35,6 +35,10 @@ export class MatchPlayComponent implements OnInit {
     return this.match?.state ?? null;
   }
 
+  get groundName(): string | null {
+    return this.match?.groundName ?? null;
+  }
+
   get inn() {
     return this.state?.inn ?? null;
   }

@@ -1,8 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatchService } from '../core/services/match.service';
+import { Team, TeamService } from '../core/services/team.service';
+import { Ground, GroundService } from '../core/services/ground.service';
 
 @Component({
   selector: 'app-new-match',
@@ -15,23 +17,58 @@ import { MatchService } from '../core/services/match.service';
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="field">
-          <label>Team A name</label>
-          <input type="text" [(ngModel)]="teamA" placeholder="Thane Titans" />
+          <label>Team A</label>
+          <select [(ngModel)]="teamAId">
+            <option [ngValue]="null">Enter manually</option>
+            <option *ngFor="let t of teams" [ngValue]="t.id">{{ t.name }}</option>
+          </select>
         </div>
         <div class="field">
-          <label>Team B name</label>
-          <input type="text" [(ngModel)]="teamB" placeholder="Mumbai Strikers" />
+          <label>Team B</label>
+          <select [(ngModel)]="teamBId">
+            <option [ngValue]="null">Enter manually</option>
+            <option *ngFor="let t of teams" [ngValue]="t.id">{{ t.name }}</option>
+          </select>
         </div>
       </div>
 
-      <div class="field">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" *ngIf="!teamAId || !teamBId">
+        <div class="field" *ngIf="!teamAId">
+          <label>Team A name</label>
+          <input type="text" [(ngModel)]="teamAName" placeholder="Thane Titans" />
+        </div>
+        <div class="field" *ngIf="!teamBId">
+          <label>Team B name</label>
+          <input type="text" [(ngModel)]="teamBName" placeholder="Mumbai Strikers" />
+        </div>
+      </div>
+
+      <div class="field" *ngIf="!teamAId">
         <label>Team A players (comma separated)</label>
         <textarea rows="2" [(ngModel)]="playersA" placeholder="Rohit, Virat, Suryakumar, Hardik, Rahul, Pant, Jadeja, Bumrah"></textarea>
       </div>
-      <div class="field">
+      <div class="field" *ngIf="teamAId" style="background:var(--pitch);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Players from roster</div>
+        <div style="font-size:13px;">{{ rosterLine(teamAId) }}</div>
+      </div>
+
+      <div class="field" *ngIf="!teamBId">
         <label>Team B players (comma separated)</label>
         <textarea rows="2" [(ngModel)]="playersB" placeholder="Kohli, Gill, Iyer, Rinku, Axar, Kishan, Shami, Siraj"></textarea>
       </div>
+      <div class="field" *ngIf="teamBId" style="background:var(--pitch);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Players from roster</div>
+        <div style="font-size:13px;">{{ rosterLine(teamBId) }}</div>
+      </div>
+
+      <div class="field">
+        <label>Ground (optional)</label>
+        <select [(ngModel)]="groundId">
+          <option [ngValue]="null">No ground selected</option>
+          <option *ngFor="let g of grounds" [ngValue]="g.id">{{ g.name }}{{ g.city ? ' - ' + g.city : '' }}</option>
+        </select>
+      </div>
+
       <div class="field" style="max-width:140px;">
         <label>Overs per innings</label>
         <input type="number" min="1" max="20" [(ngModel)]="overs" />
@@ -43,27 +80,75 @@ import { MatchService } from '../core/services/match.service';
     </div>
   `
 })
-export class NewMatchComponent {
-  teamA = '';
-  teamB = '';
+export class NewMatchComponent implements OnInit {
+  teams: Team[] = [];
+  grounds: Ground[] = [];
+
+  teamAId: number | null = null;
+  teamBId: number | null = null;
+  teamAName = '';
+  teamBName = '';
   playersA = '';
   playersB = '';
+  groundId: number | null = null;
   overs = 5;
   loading = false;
   error = '';
 
-  constructor(private matchService: MatchService, private router: Router) {}
+  constructor(
+    private matchService: MatchService,
+    private teamService: TeamService,
+    private groundService: GroundService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.teamService.list().subscribe((res) => (this.teams = res.teams));
+    this.groundService.list().subscribe((res) => (this.grounds = res.grounds));
+  }
+
+  rosterLine(teamId: number): string {
+    const team = this.teams.find((t) => t.id === teamId);
+    if (!team) return '';
+    const names = team.members.filter((m) => m.status === 'ACTIVE').map((m) => m.name);
+    return names.length ? names.join(', ') : 'No active players on this team yet.';
+  }
 
   create(): void {
+    if (this.teamAId && this.teamBId && this.teamAId === this.teamBId) {
+      this.error = 'Team A and Team B must be different teams.';
+      return;
+    }
     this.error = '';
     this.loading = true;
-    const payload = {
-      teamA: this.teamA,
-      teamB: this.teamB,
-      playersA: this.playersA.split(',').map((s) => s.trim()).filter(Boolean),
-      playersB: this.playersB.split(',').map((s) => s.trim()).filter(Boolean),
-      overs: this.overs
-    };
+
+    const payload: {
+      teamA?: string;
+      teamB?: string;
+      playersA?: string[];
+      playersB?: string[];
+      teamAId?: number;
+      teamBId?: number;
+      groundId?: number;
+      overs: number;
+    } = { overs: this.overs };
+
+    if (this.teamAId) {
+      payload.teamAId = this.teamAId;
+    } else {
+      payload.teamA = this.teamAName;
+      payload.playersA = this.playersA.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+
+    if (this.teamBId) {
+      payload.teamBId = this.teamBId;
+    } else {
+      payload.teamB = this.teamBName;
+      payload.playersB = this.playersB.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+
+    if (this.groundId) payload.groundId = this.groundId;
+
     this.matchService.create(payload).subscribe({
       next: (res) => {
         this.loading = false;
