@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatchRecord, MatchService } from '../core/services/match.service';
@@ -9,7 +9,7 @@ import { MatchRecord, MatchService } from '../core/services/match.service';
   imports: [CommonModule],
   templateUrl: './match-play.component.html'
 })
-export class MatchPlayComponent implements OnInit {
+export class MatchPlayComponent implements OnInit, OnDestroy {
   match: MatchRecord | null = null;
   error = '';
   showWicketPanel = false;
@@ -26,9 +26,14 @@ export class MatchPlayComponent implements OnInit {
   ngOnInit(): void {
     this.matchService.current$.subscribe((m) => (this.match = m));
     const id = Number(this.route.snapshot.paramMap.get('id'));
+    this.matchService.watch(id);
     this.matchService.load(id).subscribe({
       error: () => (this.error = 'Could not load that match.')
     });
+  }
+
+  ngOnDestroy(): void {
+    this.matchService.stopWatching();
   }
 
   get state() {

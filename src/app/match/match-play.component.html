@@ -1,5 +1,10 @@
 <div *ngIf="error" class="error-text">{{ error }}</div>
 
+<div *ngIf="match && !match.canScore" class="card" style="background:#E8F3EC;border:1.5px solid #B9DCC4;padding:12px;margin-bottom:14px;">
+  <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#1F6E4A;">Live spectator mode</div>
+  <div style="font-size:13px;color:var(--muted);margin-top:3px;">This scorecard updates automatically. Only the match owner or a team admin/captain can score.</div>
+</div>
+
 <div *ngIf="!state" class="card">
   <p style="color:var(--muted);margin:0;">Loading match...</p>
 </div>
@@ -9,7 +14,7 @@
   <!-- TOSS -->
   <div *ngSwitchCase="'toss'" class="card">
     <h2 style="margin-top:0;">Who bats first?</h2>
-    <div style="display:flex;gap:12px;">
+    <div *ngIf="match?.canScore; else waitingForScorer" style="display:flex;gap:12px;">
       <button (click)="chooseBattingFirst('A')" style="flex:1;text-align:left;padding:16px;">
         <div style="font-family:'Oswald',sans-serif;font-size:17px;font-weight:600;">{{ s.teamA }}</div>
         <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Bats first</div>
@@ -19,6 +24,11 @@
         <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Bats first</div>
       </button>
     </div>
+    <ng-template #waitingForScorer>
+      <div style="background:var(--pitch);border-radius:8px;padding:14px;color:var(--muted);font-size:14px;">
+        Waiting for the scorer to choose whether <strong>{{ s.teamA }}</strong> or <strong>{{ s.teamB }}</strong> bats first.
+      </div>
+    </ng-template>
   </div>
 
   <!-- LIVE SCORING -->
@@ -47,7 +57,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" *ngIf="match?.canScore">
         <div *ngIf="i.needBowlerSelection" style="background:#E8F3EC;border:1.5px solid #B9DCC4;border-radius:10px;padding:12px;margin-bottom:14px;">
           <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#1F6E4A;margin-bottom:8px;">Select bowler for this over</div>
           <div style="display:flex;gap:8px;">
@@ -153,7 +163,7 @@
           <td style="text-align:right;">{{ r.sr }}</td>
         </tr>
       </table>
-      <button (click)="startSecondInnings()" style="background:var(--accent);color:#fff;border-color:var(--accent);margin-top:16px;">Start second innings</button>
+      <button *ngIf="match?.canScore" (click)="startSecondInnings()" style="background:var(--accent);color:#fff;border-color:var(--accent);margin-top:16px;">Start second innings</button>
     </div>
   </ng-container>
 

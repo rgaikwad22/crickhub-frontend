@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { io, Socket } from 'socket.io-client';
+import { AuthService } from './auth.service';
 
 export interface BatsmanStat {
   runs: number;
@@ -76,6 +78,7 @@ export interface MatchRecord {
   createdAt: string;
   updatedAt: string;
   state: MatchState;
+  canScore: boolean;
 }
 
 const API = 'http://localhost:4000/api/matches';
@@ -83,9 +86,10 @@ const API = 'http://localhost:4000/api/matches';
 @Injectable({ providedIn: 'root' })
 export class MatchService {
   private currentMatchSubject = new BehaviorSubject<MatchRecord | null>(null);
+  private socket: Socket | null = null;
   current$ = this.currentMatchSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private auth: AuthService) {}
 
   get current(): MatchRecord | null {
     return this.currentMatchSubject.value;
@@ -154,6 +158,23 @@ export class MatchService {
 
   startSecondInnings() {
     return this.act(`second-innings`, {});
+  }
+
+  watch(id: number): void {
+    const token = this.auth.token;
+    if (!token) return;
+
+    this.stopWatching();
+    this.socket = io('http://localhost:4000', { auth: { token } });
+    this.socket.on('connect', () => this.socket?.emit('match:join', id));
+    this.socket.on('match:update', (event: { id: number }) => {
+      if (event.id === id) this.load(id).subscribe();
+    });
+  }
+
+  stopWatching(): void {
+    this.socket?.disconnect();
+    this.socket = null;
   }
 
   private act(path: string, body: Record<string, unknown>) {

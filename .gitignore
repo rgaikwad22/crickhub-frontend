@@ -14,6 +14,9 @@ npm-debug.log*
 dist/
 build/
 
+# Angular CLI cache
+.angular/
+
 # IDE files
 .vscode/
 .idea/
