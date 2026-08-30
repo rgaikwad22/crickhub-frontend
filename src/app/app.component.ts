@@ -25,6 +25,7 @@ import { AuthService } from './core/services/auth.service';
             <a routerLink="/teams" routerLinkActive="active">Teams</a>
             <a routerLink="/matches" routerLinkActive="active">Matches</a>
             <a routerLink="/grounds" routerLinkActive="active">Grounds</a>
+            <a routerLink="/tournaments" routerLinkActive="active">Tournaments</a>
             <a routerLink="/profile" routerLinkActive="active">Profile</a>
           </div>
           <div class="sidebar-footer">
@@ -76,6 +77,7 @@ import { AuthService } from './core/services/auth.service';
           <a routerLink="/teams" routerLinkActive="active" (click)="menuOpen.set(false)">Teams</a>
           <a routerLink="/matches" routerLinkActive="active" (click)="menuOpen.set(false)">Matches</a>
           <a routerLink="/grounds" routerLinkActive="active" (click)="menuOpen.set(false)">Grounds</a>
+          <a routerLink="/tournaments" routerLinkActive="active" (click)="menuOpen.set(false)">Tournaments</a>
           <a routerLink="/profile" routerLinkActive="active" (click)="menuOpen.set(false)">Profile</a>
         </div>
 

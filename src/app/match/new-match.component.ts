@@ -50,6 +50,7 @@ import { Ground, GroundService } from '../core/services/ground.service';
       <div class="field" *ngIf="teamAId" style="background:var(--pitch);border-radius:8px;padding:10px 12px;">
         <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Players from roster</div>
         <div style="font-size:13px;">{{ rosterLine(teamAId) }}</div>
+        <div *ngIf="activeMemberCount(teamAId) < 2" class="error-text" style="margin-top:5px;">Add at least one more active player before using this team in a match.</div>
       </div>
 
       <div class="field" *ngIf="!teamBId">
@@ -59,6 +60,7 @@ import { Ground, GroundService } from '../core/services/ground.service';
       <div class="field" *ngIf="teamBId" style="background:var(--pitch);border-radius:8px;padding:10px 12px;">
         <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Players from roster</div>
         <div style="font-size:13px;">{{ rosterLine(teamBId) }}</div>
+        <div *ngIf="activeMemberCount(teamBId) < 2" class="error-text" style="margin-top:5px;">Add at least one more active player before using this team in a match.</div>
       </div>
 
       <div class="field">
@@ -112,6 +114,10 @@ export class NewMatchComponent implements OnInit {
     if (!team) return '';
     const names = team.members.filter((m) => m.status === 'ACTIVE').map((m) => m.name);
     return names.length ? names.join(', ') : 'No active players on this team yet.';
+  }
+
+  activeMemberCount(teamId: number): number {
+    return this.teams.find((team) => team.id === teamId)?.members.filter((member) => member.status === 'ACTIVE').length ?? 0;
   }
 
   create(): void {

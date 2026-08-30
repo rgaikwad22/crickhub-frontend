@@ -28,17 +28,18 @@ import { AuthService } from '../core/services/auth.service';
       <div class="card" *ngIf="isAdmin">
         <div style="font-size:13px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Add a player</div>
         <div style="display:flex;gap:8px;">
-          <input type="email" [(ngModel)]="newMemberEmail" placeholder="player@email.com" style="flex:1;" />
+          <input type="text" [(ngModel)]="newMemberName" placeholder="Player name" style="flex:1;" />
+          <input type="email" [(ngModel)]="newMemberEmail" placeholder="Email (optional)" style="flex:1;" />
           <button (click)="addMember()" [disabled]="addingMember" style="background:var(--accent);color:#fff;border-color:var(--accent);">Add</button>
         </div>
-        <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">They need an existing CrickHub account for now.</p>
+        <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">You can add a player without an account. If they later register with this email, their player record links automatically.</p>
       </div>
 
       <div class="card">
         <div style="font-size:13px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Players</div>
         <div *ngFor="let m of t.members" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #EDE7D6;">
           <div>
-            <a [routerLink]="['/players', m.userId]" style="font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;">{{ m.name }}</a><span *ngIf="m.jerseyNo" style="color:var(--muted);"> &middot; #{{ m.jerseyNo }}</span>
+            <a *ngIf="m.userId; else guestName" [routerLink]="['/players', m.userId]" style="font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;">{{ m.name }}</a><ng-template #guestName><span style="font-weight:600;font-size:14px;">{{ m.name }}</span> <span style="font-size:11px;color:var(--muted);">(unlinked)</span></ng-template><span *ngIf="m.jerseyNo" style="color:var(--muted);"> &middot; #{{ m.jerseyNo }}</span>
             <div style="font-size:11px;color:var(--muted);text-transform:capitalize;">{{ m.role.toLowerCase() }}</div>
           </div>
           <div *ngIf="isAdmin && m.role !== 'ADMIN'" style="display:flex;gap:6px;">
@@ -55,6 +56,7 @@ export class TeamDetailComponent implements OnInit {
   team: Team | null = null;
   error = '';
   newMemberEmail = '';
+  newMemberName = '';
   addingMember = false;
 
   constructor(
@@ -82,13 +84,14 @@ export class TeamDetailComponent implements OnInit {
   }
 
   addMember(): void {
-    if (!this.team || !this.newMemberEmail.trim()) return;
+    if (!this.team || !this.newMemberName.trim()) return;
     this.addingMember = true;
     this.error = '';
-    this.teamService.addMember(this.team.id, { email: this.newMemberEmail.trim() }).subscribe({
+    this.teamService.addMember(this.team.id, { name: this.newMemberName.trim(), email: this.newMemberEmail.trim() || undefined }).subscribe({
       next: () => {
         this.addingMember = false;
         this.newMemberEmail = '';
+        this.newMemberName = '';
         this.load();
       },
       error: (err) => {

@@ -94,6 +94,13 @@ export class MatchPlayComponent implements OnInit, OnDestroy {
     return this.inn.bowlingPlayers.filter((p) => p !== this.inn!.prevBowler);
   }
 
+  get availableBatters(): string[] {
+    if (!this.inn) return [];
+    return this.inn.battingPlayers.filter((player, index) =>
+      !this.inn!.batsmen[player].out && index !== this.inn!.strikerIdx && index !== this.inn!.nonStrikerIdx
+    );
+  }
+
   get battingRows() {
     if (!this.inn) return [];
     return this.buildBattingRows(this.inn.battingPlayers, this.inn.batsmen, this.inn.strikerIdx, this.inn.nonStrikerIdx);
@@ -153,6 +160,19 @@ export class MatchPlayComponent implements OnInit, OnDestroy {
   selectBowler(name: string): void {
     if (!name) return;
     this.matchService.selectBowler(name).subscribe({ error: (err) => (this.error = err?.error?.error || 'Could not select bowler.') });
+  }
+
+  selectOpeners(striker: string, nonStriker: string): void {
+    this.matchService.selectOpeners(striker, nonStriker).subscribe({
+      error: (err) => (this.error = err?.error?.error || 'Could not select opening batters.')
+    });
+  }
+
+  selectNextBatsman(name: string): void {
+    if (!name) return;
+    this.matchService.selectNextBatsman(name).subscribe({
+      error: (err) => (this.error = err?.error?.error || 'Could not select the incoming batter.')
+    });
   }
 
   scoreRun(runs: number): void {

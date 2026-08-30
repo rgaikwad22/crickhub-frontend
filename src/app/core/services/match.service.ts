@@ -32,6 +32,9 @@ export interface Innings {
   currentBowler: string | null;
   prevBowler: string | null;
   needBowlerSelection: boolean;
+  needOpeningBattersSelection: boolean;
+  needBatsmanSelection: boolean;
+  pendingBatsmanSlot: 'striker' | 'nonStriker' | null;
   score: number;
   wickets: number;
   legalBalls: number;
@@ -122,6 +125,14 @@ export class MatchService {
 
   toss(battingFirst: 'A' | 'B') {
     return this.act(`toss`, { battingFirst });
+  }
+
+  selectOpeners(striker: string, nonStriker: string) {
+    return this.act('select-openers', { striker, nonStriker });
+  }
+
+  selectNextBatsman(name: string) {
+    return this.act('select-next-batsman', { name });
   }
 
   selectBowler(name: string) {

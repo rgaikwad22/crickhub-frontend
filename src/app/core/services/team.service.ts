@@ -7,10 +7,11 @@ export interface TeamMember {
   role: 'ADMIN' | 'CAPTAIN' | 'PLAYER';
   status: 'INVITED' | 'ACTIVE';
   jerseyNo: number | null;
-  userId: number;
+  userId: number | null;
   name: string;
   email: string;
   avatarUrl: string | null;
+  linked: boolean;
 }
 
 export interface Team {
@@ -49,7 +50,7 @@ export class TeamService {
     return this.http.delete<void>(`${API}/${id}`);
   }
 
-  addMember(teamId: number, payload: { email: string; role?: string; jerseyNo?: number }): Observable<{ member: TeamMember }> {
+  addMember(teamId: number, payload: { name: string; email?: string; role?: string; jerseyNo?: number }): Observable<{ member: TeamMember }> {
     return this.http.post<{ member: TeamMember }>(`${API}/${teamId}/members`, payload);
   }
 

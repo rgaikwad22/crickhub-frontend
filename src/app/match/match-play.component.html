@@ -58,7 +58,24 @@
       </div>
 
       <div class="card" *ngIf="match?.canScore">
-        <div *ngIf="i.needBowlerSelection" style="background:#E8F3EC;border:1.5px solid #B9DCC4;border-radius:10px;padding:12px;margin-bottom:14px;">
+        <div *ngIf="i.needOpeningBattersSelection" style="background:#E8F3EC;border:1.5px solid #B9DCC4;border-radius:10px;padding:12px;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#1F6E4A;margin-bottom:8px;">Choose opening batters</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <select #openingStriker><option *ngFor="let p of i.battingPlayers" [value]="p">{{ p }} (on strike)</option></select>
+            <select #openingNonStriker><option *ngFor="let p of i.battingPlayers" [value]="p" [selected]="p === i.battingPlayers[1]">{{ p }} (non-striker)</option></select>
+          </div>
+          <button (click)="selectOpeners(openingStriker.value, openingNonStriker.value)" style="background:var(--accent);color:#fff;border-color:var(--accent);width:100%;margin-top:8px;">Confirm opening pair</button>
+        </div>
+
+        <div *ngIf="i.needBatsmanSelection" style="background:#E8F3EC;border:1.5px solid #B9DCC4;border-radius:10px;padding:12px;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#1F6E4A;margin-bottom:8px;">Select incoming batter</div>
+          <div style="display:flex;gap:8px;">
+            <select #nextBatterSelect style="flex:1;"><option *ngFor="let p of availableBatters" [value]="p">{{ p }}</option></select>
+            <button (click)="selectNextBatsman(nextBatterSelect.value)" style="background:var(--accent);color:#fff;border-color:var(--accent);">Confirm</button>
+          </div>
+        </div>
+
+        <div *ngIf="!i.needOpeningBattersSelection && !i.needBatsmanSelection && i.needBowlerSelection" style="background:#E8F3EC;border:1.5px solid #B9DCC4;border-radius:10px;padding:12px;margin-bottom:14px;">
           <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#1F6E4A;margin-bottom:8px;">Select bowler for this over</div>
           <div style="display:flex;gap:8px;">
             <select #bowlerSelect style="flex:1;">
@@ -91,7 +108,7 @@
           Bowler: {{ i.currentBowler }} &middot; {{ bowlerLine }}
         </div>
 
-        <ng-container *ngIf="!i.needBowlerSelection">
+        <ng-container *ngIf="!i.needOpeningBattersSelection && !i.needBatsmanSelection && !i.needBowlerSelection">
           <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:8px;">
             <button *ngFor="let r of runValues" (click)="scoreRun(r)" style="height:42px;font-family:'Oswald',sans-serif;font-size:16px;background:#EAF3EA;border-color:#C7DFC9;">{{ r }}</button>
           </div>
